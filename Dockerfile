@@ -1,6 +1,6 @@
 FROM node:lts-alpine3.24
 RUN apk add --no-cache imagemagick cabextract git && \
-    wget -P /tmp/ https://freedesktop.org && \
+    wget -P /tmp/ https://www.freedesktop.org/software/fontconfig/webfonts/webfonts.tar.gz && \
     tar -xzf /tmp/webfonts.tar.gz -C /tmp && \
     cabextract /tmp/msfonts/arial32.exe -d /tmp && \
     apk del cabextract && \
@@ -36,7 +36,7 @@ ENV YT2009_PORT=80 \
     YT2009_AC=false \
     YT2009_GDATA_AUTH=false
 
-RUN npm install --allow-git=root global-agent && \
+RUN npm install --allow-git=root && \
     ln -s /data/androiddata.json back/androiddata.json && \
     ln -s /data/tvdata.json back/tvdata.json && \
     ln -s /data/config.json back/config.json && \
@@ -48,15 +48,5 @@ RUN npm install --allow-git=root global-agent && \
     echo "{\"env\": \"dev\"}" > back/config.json && \
     node post_config_setup.js
 
-USER root
-RUN wget -O /tmp/wireproxy.tar.gz https://github.com && \
-    tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin/ && \
-    chmod +x /usr/local/bin/wireproxy && \
-    rm -rf /tmp/*
-
-COPY --chown=node start-with-warp.sh /yt2009/start-with-warp.sh
-RUN chmod +x /yt2009/start-with-warp.sh
-
-USER node
-CMD ["node", "-r", "global-agent/bootstrap", "backend.js"]
-ENTRYPOINT ["sh", "start-with-warp.sh"]
+CMD ["node", "backend.js"]
+ENTRYPOINT ["sh", "docker-entrypoint.sh"]
