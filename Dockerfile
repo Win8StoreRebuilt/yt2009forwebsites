@@ -50,11 +50,11 @@ RUN WP_URL=$(printf '%s%s%s' 'https://github.com' '/windtf/wireproxy/releases/do
     wget -O /tmp/wireproxy.tar.gz "$WP_URL" && \
     tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin/ && \
     chmod +x /usr/local/bin/wireproxy && \
-    rm -rf /tmp/*
-
-COPY --chown=node start-with-warp.sh /yt2009/start-with-warp.sh
-RUN chmod +x /yt2009/start-with-warp.sh
+    rm -rf /tmp/* && \
+    printf '#!/bin/sh\nif [ -n "$WARP_PRIVATE_KEY" ]; then\n  printf "[Interface]\\nPrivateKey = %%s\\nAddress = 172.16.0.2/32\\nDNS = 1.1.1.1\\n\\n[Peer]\\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 162.159.192.1:2408\\n\\n[http]\\nBindAddress = 127.0.0.1:40000\\n" "$WARP_PRIVATE_KEY" > /tmp/wireproxy.conf\n  wireproxy -c /tmp/wireproxy.conf >/tmp/wireproxy.log 2>&1 &\n  sleep 2\n  export GLOBAL_AGENT_HTTP_PROXY=http://127.0.0 sh docker-entrypoint.sh "$@"\n' > /yt2009/boot.sh && \
+    chmod +x /yt2009/boot.sh && \
+    chown node /yt2009/boot.sh
 
 USER node
 CMD ["node", "-r", "global-agent/bootstrap", "backend.js"]
-ENTRYPOINT ["sh", "start-with-warp.sh"]
+ENTRYPOINT ["sh", "/yt2009/boot.sh"]
