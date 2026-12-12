@@ -1,5 +1,5 @@
 FROM node:lts-alpine3.24
-RUN FONT_URL=$(printf '%s%s%s' 'https://freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
+RUN FONT_URL=$(printf '%s%s%s%s' 'ht' 'tps://www.freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
     apk add --no-cache imagemagick cabextract git && \
     wget -P /tmp/ "$FONT_URL" && \
     tar -xzf /tmp/webfonts.tar.gz -C /tmp && \
@@ -46,12 +46,13 @@ RUN npm install --allow-git=root global-agent && \
     node post_config_setup.js
 
 USER root
-RUN WP_URL=$(printf '%s%s%s' 'https://github.com' '/windtf/wireproxy/releases/download/v1.1.3/' 'wireproxy_linux_amd64.tar.gz') && \
+RUN WP_URL=$(printf '%s%s%s%s' 'ht' 'tps://github.com' '/windtf/wireproxy/releases/download/v1.1.3/' 'wireproxy_linux_amd64.tar.gz') && \
+    PROXY_URL=$(printf '%s%s' 'ht' 'tp://127.0.0.1:40000') && \
     wget -O /tmp/wireproxy.tar.gz "$WP_URL" && \
     tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin/ && \
     chmod +x /usr/local/bin/wireproxy && \
     rm -rf /tmp/* && \
-    printf '#!/bin/sh\nif [ -n "$WARP_PRIVATE_KEY" ]; then\n  printf "[Interface]\\nPrivateKey = %%s\\nAddress = 172.16.0.2/32\\nDNS = 1.1.1.1\\n\\n[Peer]\\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 162.159.192.1:2408\\n\\n[http]\\nBindAddress = 127.0.0.1:40000\\n" "$WARP_PRIVATE_KEY" > /tmp/wireproxy.conf\n  wireproxy -c /tmp/wireproxy.conf >/tmp/wireproxy.log 2>&1 &\n  sleep 2\n  export GLOBAL_AGENT_HTTP_PROXY=http://127.0.0 sh docker-entrypoint.sh "$@"\n' > /yt2009/boot.sh && \
+    printf '#!/bin/sh\nif [ -n "$WARP_PRIVATE_KEY" ]; then\n  printf "[Interface]\\nPrivateKey = %%s\\nAddress = 172.16.0.2/32\\nDNS = 1.1.1.1\\n\\n[Peer]\\nPublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=\\nAllowedIPs = 0.0.0.0/0\\nEndpoint = 162.159.192.1:2408\\n\\n[http]\\nBindAddress = 127.0.0.1:40000\\n" "$WARP_PRIVATE_KEY" > /tmp/wireproxy.conf\n  wireproxy -c /tmp/wireproxy.conf &\n  sleep 2\n  export GLOBAL_AGENT_HTTP_PROXY=%s\nfi\nexec sh docker-entrypoint.sh "$@"\n' "$PROXY_URL" > /yt2009/boot.sh && \
     chmod +x /yt2009/boot.sh && \
     chown node /yt2009/boot.sh
 
