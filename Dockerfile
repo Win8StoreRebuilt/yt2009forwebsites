@@ -49,4 +49,7 @@ RUN npm install --allow-git=root && \
     node post_config_setup.js
 
 CMD ["node", "backend.js"]
-ENTRYPOINT ["sh", "docker-entrypoint.sh"]
+USER root
+RUN wget -qO- https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz | tar xz -C /usr/local/bin
+USER node
+ENTRYPOINT ["sh", "/yt2009/warp.sh"]
