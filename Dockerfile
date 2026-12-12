@@ -1,7 +1,6 @@
 FROM node:lts-alpine3.24
-RUN FONT_URL=$(printf '%s%s%s%s' 'ht' 'tps://www.freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
-    apk add --no-cache imagemagick cabextract git && \
-    wget -P /tmp/ "$(printf '%s%s%s' 'https://freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz')" && \
+RUN apk add --no-cache imagemagick cabextract git && \
+    wget -P /tmp/ https://www.freedesktop.org/software/fontconfig/webfonts/webfonts.tar.gz && \
     tar -xzf /tmp/webfonts.tar.gz -C /tmp && \
     cabextract /tmp/msfonts/arial32.exe -d /tmp && \
     apk del cabextract && \
@@ -17,6 +16,10 @@ ADD --chown=node . /yt2009
 WORKDIR /yt2009
 USER node
 
+# PLEASE READ THIS IT WILL SAVE YOU MUCH HASSLE
+# don't modify the environment variables here if you're hosting, those are the defaults and are not supposed to be changed unless you're a developer
+# you can instead set them when launching the container, this way you don't have to fork the repo or rebuild the container every time you want to change something
+# if someone has told you to do modify them here please ignore their advice and tell them they're wrong
 ENV YT2009_PORT=80 \
     YT2009_ENV=dev \
     YT2009_IP=127.0.0.1 \
