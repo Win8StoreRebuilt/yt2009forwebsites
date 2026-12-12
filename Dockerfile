@@ -31,8 +31,7 @@ ENV YT2009_PORT=80 \
     YT2009_DISABLEMASTER=false \
     YT2009_RATELIMIT=false \
     YT2009_AC=false \
-    YT2009_GDATA_AUTH=false \
-    NODE_OPTIONS="-r /yt2009/node_modules/global-agent/bootstrap"
+    YT2009_GDATA_AUTH=false
 
 RUN npm install --allow-git=root global-agent && \
     ln -s /data/androiddata.json back/androiddata.json && \
@@ -45,6 +44,8 @@ RUN npm install --allow-git=root global-agent && \
     ln -s /data/cert.key cert.key && \
     echo "{\"env\": \"dev\"}" > back/config.json && \
     node post_config_setup.js
+
+ENV NODE_OPTIONS="-r /yt2009/node_modules/global-agent/bootstrap"
 
 CMD ["node", "backend.js"]
 ENTRYPOINT ["sh", "docker-entrypoint.sh"]
