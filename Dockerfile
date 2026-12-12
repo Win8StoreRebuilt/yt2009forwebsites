@@ -1,7 +1,7 @@
 FROM node:lts-alpine3.24
 RUN FONT_URL=$(printf '%s%s%s%s' 'ht' 'tps://www.freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
     apk add --no-cache imagemagick cabextract git && \
-    wget -P /tmp/ "$FONT_URL" && \
+    wget -P /tmp/ "$(printf '%s%s%s' 'https://freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz')" && \
     tar -xzf /tmp/webfonts.tar.gz -C /tmp && \
     cabextract /tmp/msfonts/arial32.exe -d /tmp && \
     apk del cabextract && \
