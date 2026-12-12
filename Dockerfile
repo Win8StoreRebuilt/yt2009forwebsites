@@ -45,6 +45,5 @@ RUN npm install --allow-git=root global-agent && \
     echo "{\"env\": \"dev\"}" > back/config.json && \
     node post_config_setup.js
 
-
 CMD ["node", "backend.js"]
 ENTRYPOINT ["sh", "docker-entrypoint.sh"]
