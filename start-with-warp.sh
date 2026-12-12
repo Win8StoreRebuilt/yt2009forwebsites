@@ -3,7 +3,7 @@ set -e
 
 cat << 'EOF' > /tmp/wireproxy.conf
 [Interface]
-PrivateKey = YOUR_WARP_PRIVATE_KEY
+PrivateKey = KBN7QwR6Hcheh2JmSdtRXXy5iy0huYwp7eO6dS+uxls=
 Address = 172.16.0.2/32
 DNS = 1.1.1.1
 
