@@ -45,7 +45,6 @@ RUN npm install --allow-git=root global-agent && \
     echo "{\"env\": \"dev\"}" > back/config.json && \
     node post_config_setup.js
 
-ENV NODE_OPTIONS="-r /yt2009/node_modules/global-agent/bootstrap"
 
 CMD ["node", "backend.js"]
 ENTRYPOINT ["sh", "docker-entrypoint.sh"]
