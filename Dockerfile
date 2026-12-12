@@ -1,5 +1,5 @@
 FROM node:lts-alpine3.24
-RUN FONT_URL=$(printf '%s%s%s' 'https://freedesktop.org' 'software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
+RUN FONT_URL=$(printf '%s%s%s' 'https://freedesktop.org' '/software/fontconfig/webfonts/' 'webfonts.tar.gz') && \
     apk add --no-cache imagemagick cabextract git && \
     wget -P /tmp/ "$FONT_URL" && \
     tar -xzf /tmp/webfonts.tar.gz -C /tmp && \
@@ -46,7 +46,7 @@ RUN npm install --allow-git=root global-agent && \
     node post_config_setup.js
 
 USER root
-RUN WP_URL=$(printf '%s%s%s' 'https://github.com' 'windtf/wireproxy/releases/download/v1.1.3/' 'wireproxy_linux_amd64.tar.gz') && \
+RUN WP_URL=$(printf '%s%s%s' 'https://github.com' '/windtf/wireproxy/releases/download/v1.1.3/' 'wireproxy_linux_amd64.tar.gz') && \
     wget -O /tmp/wireproxy.tar.gz "$WP_URL" && \
     tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin/ && \
     chmod +x /usr/local/bin/wireproxy && \
