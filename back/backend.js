@@ -872,18 +872,17 @@ app.get("/watch", (req, res) => {
 	}
 
     // actual handling
-    yt2009.fetch_video_data(id, (data) => {
+    const ytPlayer = require("./yt2009ytplayer")
+    ytPlayer.getData(id, (done) => yt2009.fetch_video_data(id, done,
+        req.headers["user-agent"],
+        yt2009_utils.get_used_token(req),
+        useFlash,
+        resetCache,
+        true, // don't download the video file
+        true
+    ), (data) => {
         if(devTimings) {
             console.log(t, "fetch video data done")
-        }
-        if(!data) {
-            res.redirect("/?ytsession=1")
-            return;
-        }
-        if(data.error) {
-            let s = yt2009_home({"error": data.error})
-            res.redirect("/?ytsession=" + s)
-            return;
         }
         yt2009.applyWatchpageHtml(data, req, (code => {
             if(code == "safetymode") {
@@ -895,15 +894,9 @@ app.get("/watch", (req, res) => {
                 console.log(t, "apply watchpage done")
                 clearInterval(x)
             }
-            res.send(code)
+            res.send(ytPlayer.swapPlayer(code, id))
         }), id)
-    }, req.headers["user-agent"],
-        yt2009_utils.get_used_token(req),
-        useFlash, 
-        resetCache,
-        disableDownloads,
-        true
-    )
+    })
 })
 
 app.get("/etc_oex_videodata", (req, res) => {
