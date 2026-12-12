@@ -4580,6 +4580,7 @@ https://web.archive.org/web/20091111/http://www.youtube.com/watch?v=${data.id}`
     },
 
     "getBanner": function(data, flags, callback) {
+        if(data.placeholder) {callback(null); return;}
         let dataSent = false;
         const yt2009channels = require("./yt2009channels")
         let bannerUrl = ""
