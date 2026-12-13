@@ -181,7 +181,7 @@ function genStatShorthand() {
 let tcFullDataPulls = {}
 
 function languageHandleUploadDate(uploadDate, req) {
-    if(!uploadDate) return;
+    if(!uploadDate) return "";
     let userLang = yt2009languages.get_language(req)
     try {
         let upDateDay = uploadDate.split(" ")[1].replace(",", "")
