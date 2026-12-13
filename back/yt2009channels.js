@@ -567,7 +567,7 @@ module.exports = {
         // comments
         if(data.videos[0]) {
             let video = data.videos[0]
-            if(saved_channel_comments[video.id]) {
+            if(saved_channel_comments[video.id] || data.placeholder) {
                 markCompleteStep()
             } else {
                 yt2009html.get_video_comments(video.id, (comments) => {
