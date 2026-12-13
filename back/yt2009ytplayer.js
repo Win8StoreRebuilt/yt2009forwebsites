@@ -142,6 +142,10 @@ async function fillMissing(data, id) {
 }
 
 module.exports = {
+    "api": api,
+    "clean": clean,
+    "ago": ago,
+
     // calls callback exactly once, even if yt2009 never answers
     "getData": function(id, fetchData, callback) {
         let done = false
@@ -167,6 +171,22 @@ window.addEventListener("load", function() {
     var box = document.getElementById("watch-player-div")
     if(!box) return;
     box.innerHTML = '<iframe width="640" height="385" frameborder="0" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${safeId}"></iframe>'
+    // the "change player size" button next to the title
+    var button = document.getElementById("watch-longform-player")
+    var area = document.getElementById("watch-this-vid")
+    if(!button || !area) return;
+    button.className += " not-pos-exclude"
+    var wide = false
+    button.onclick = function() {
+        wide = !wide
+        var frame = box.getElementsByTagName("iframe")[0]
+        frame.width = wide ? 960 : 640
+        frame.height = wide ? 540 : 385
+        // yt2009's own stylesheet moves the sidebar down for this class
+        area.parentNode.classList.toggle("watch-wide-mode", wide)
+        box.style.width = wide ? "960px" : ""
+        box.style.height = wide ? "540px" : ""
+    }
 })
 </script>`
         return code.includes("</body>")
