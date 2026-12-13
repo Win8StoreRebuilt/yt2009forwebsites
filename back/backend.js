@@ -1734,11 +1734,18 @@ embed
 ======
 */
 
-app.get("/embed/*", (req, res) => {
-    yt2009_embed(req, res)
-})
-app.get("/embedF/*", (req, res) => {
-    yt2009_embed(req, res)
+// embeds go straight to YouTube's own embed player
+app.get(["/embed/*", "/embedF/*"], (req, res) => {
+    let id = (req.path.split("/")[2] || "").match(/^[\w-]{11}/)
+    if(!id) {
+        res.sendStatus(404)
+        return;
+    }
+    let params = new URLSearchParams()
+    if(parseInt(req.query.start) > 0) {params.set("start", parseInt(req.query.start))}
+    if(req.query.autoplay == "1") {params.set("autoplay", "1")}
+    let query = params.toString()
+    res.redirect("https://www.youtube.com/embed/" + id[0] + (query ? "?" + query : ""))
 })
 app.get("/generate_gradient", (req, res) => {
     const child_process = require("child_process")
@@ -1904,8 +1911,8 @@ channel_endpoints.forEach(channel_endpoint => {
             flags = ""
         }
     
-        // handle by yt2009channels
-        yt2009_channels.main(req, res, flags)
+        // handle by yt2009channels, with a fallback if YouTube refuses
+        require("./yt2009ytchannel").serve(yt2009_channels, req, res, flags)
     })
 })
 
