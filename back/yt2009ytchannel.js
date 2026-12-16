@@ -1,5 +1,9 @@
 // Channel pages: try yt2009 first, build from the official YouTube Data API if that fails
-const {api, clean, ago} = require("./yt2009ytplayer")
+const {api, clean, ago, hasKey} = require("./yt2009ytplayer")
+
+// how many uploads and comments to load. uploads cost 1 extra request per 50 videos
+const UPLOADS = 100
+const COMMENTS = 100
 const languages = require("./language_data/language_engine")
 
 function clock(iso) {
@@ -21,14 +25,30 @@ async function channelData(path) {
     let query = Object.assign({"part": "snippet,statistics,contentDetails"}, lookup(path))
     let channel = (await api("channels", query))[0]
     if(!channel) return null;
-    let uploads = await api("playlistItems", {
-        "part": "contentDetails", "maxResults": "20",
-        "playlistId": channel.contentDetails.relatedPlaylists.uploads
-    })
-    let videos = uploads.length ? await api("videos", {
-        "part": "snippet,statistics,contentDetails",
-        "id": uploads.map(u => u.contentDetails.videoId).join(",")
-    }) : []
+    let uploads = []
+    let page = null
+    do {
+        let params = {
+            "part": "contentDetails", "maxResults": "50",
+            "playlistId": channel.contentDetails.relatedPlaylists.uploads
+        }
+        if(page) {params.pageToken = page}
+        let items = await api("playlistItems", params)
+        uploads.push(...items)
+        page = items.next
+    } while(page && uploads.length < UPLOADS)
+    uploads = uploads.slice(0, UPLOADS)
+
+    // video details come 50 at a time
+    let ids = uploads.map(u => u.contentDetails.videoId)
+    let batches = []
+    for(let i = 0; i < ids.length; i += 50) {
+        batches.push(api("videos", {
+            "part": "snippet,statistics,contentDetails",
+            "id": ids.slice(i, i + 50).join(",")
+        }))
+    }
+    let videos = (await Promise.all(batches)).flat()
     let name = clean(channel.snippet.title)
     return {
         "placeholder": true,
@@ -54,7 +74,56 @@ async function channelData(path) {
     }
 }
 
+// "friends": the channel's public subscriptions and featured channels
+async function friends(channelId) {
+    let [subs, sections] = await Promise.all([
+        api("subscriptions", {"part": "snippet", "channelId": channelId, "maxResults": "12"}),
+        api("channelSections", {"part": "contentDetails", "channelId": channelId})
+    ])
+    let result = {}
+    let peep = (id, snippet) => ({
+        "id": id,
+        "url": "/channel/" + id,
+        "name": clean(snippet.title),
+        "avatar": snippet.thumbnails.default.url
+    })
+    if(subs.length) {
+        result["Subscriptions"] = subs.map(s => peep(s.snippet.resourceId.channelId, s.snippet))
+    }
+    let ids = [...new Set(sections.flatMap(s => (s.contentDetails || {}).channels || []))]
+    if(ids.length) {
+        let featured = await api("channels", {"part": "snippet", "id": ids.slice(0, 12).join(",")})
+        result["Featured Channels"] = featured.map(c => peep(c.id, c.snippet))
+    }
+    return result
+}
+
+// video comments for channel pages; uses yt2009's own method if there's no API key
+function comments(videoId, callback) {
+    if(!hasKey()) {
+        return require("./yt2009html").get_video_comments(videoId, callback)
+    }
+    api("commentThreads", {
+        "part": "snippet", "videoId": videoId, "maxResults": String(COMMENTS),
+        "order": "relevance", "textFormat": "plainText"
+    }).then(threads => callback(threads.map(thread => {
+        let c = thread.snippet.topLevelComment.snippet
+        return {
+            "fromApi": true,
+            "authorName": clean(c.authorDisplayName).replace(/^@/, ""),
+            "authorUrl": "/channel/" + clean((c.authorChannelId || {}).value),
+            "authorAvatar": clean(c.authorProfileImageUrl),
+            "content": clean(c.textDisplay),
+            "likes": c.likeCount || 0,
+            "time": ago(c.publishedAt)
+        }
+    })))
+}
+
 module.exports = {
+    "comments": comments,
+    "channelData": channelData,
+
     "serve": function(channels, req, res, flags) {
         let settled = false
         let original = null
@@ -65,9 +134,13 @@ module.exports = {
             try {
                 let data = await channelData(req.path)
                 if(data) {
-                    channels.applyHTML(data, flags, (html) => {
-                        res.send(languages.apply_lang_to_code(html, req))
-                    }, req, false)
+                    data.friends = await friends(data.id)
+                    // loads the comments and playlists, same as yt2009's normal path
+                    channels.get_additional_sections(data, flags, () => {
+                        channels.applyHTML(data, flags, (html) => {
+                            res.send(languages.apply_lang_to_code(html, req))
+                        }, req, false)
+                    })
                     return;
                 }
             } catch(error) {
