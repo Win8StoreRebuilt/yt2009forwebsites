@@ -894,7 +894,7 @@ app.get("/watch", (req, res) => {
                 console.log(t, "apply watchpage done")
                 clearInterval(x)
             }
-            res.send(ytPlayer.swapPlayer(code, id))
+            res.send(ytPlayer.swapPlayer(code, id, data, req))
         }), id)
     })
 })
