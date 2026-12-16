@@ -567,10 +567,10 @@ module.exports = {
         // comments
         if(data.videos[0]) {
             let video = data.videos[0]
-            if(saved_channel_comments[video.id] || data.placeholder) {
+            if(saved_channel_comments[video.id]) {
                 markCompleteStep()
             } else {
-                yt2009html.get_video_comments(video.id, (comments) => {
+                require("./yt2009ytchannel").comments(video.id, (comments) => {
                     try {
                         saved_channel_comments[video.id] = JSON.parse(
                             JSON.stringify(comments)
@@ -1688,7 +1688,7 @@ module.exports = {
                     let count = 0;
                     comments.forEach(comment => {
                         try {
-                            if (comment.content.includes("video")) return;
+                            if (!comment.fromApi && comment.content.includes("video")) return;
                             let showComment = true;
                             yt2009constants.comments_remove_future_phrases.forEach(phrase => {
                                 if(comment.content.split("\n")[0].includes(phrase)) {
@@ -1696,9 +1696,8 @@ module.exports = {
                                 }
                             })
                             let authorAvatar = yt2009utils.fakeAvatarFlags(
-                                yt2009utils.saveAvatar(
-                                    comment.authorAvatar
-                                ),
+                                (comment.fromApi ? comment.authorAvatar
+                                : yt2009utils.saveAvatar(comment.authorAvatar)),
                                 flags
                             )
                             let authorName = yt2009utils.textFlags(
@@ -2008,7 +2007,7 @@ module.exports = {
                         subscriptions_html += templates.channelUserPeep(
                             name,
                             url,
-                            yt2009utils.saveAvatar(sub.avatar),
+                            data.placeholder ? sub.avatar : yt2009utils.saveAvatar(sub.avatar),
                             false
                         )
                         subscriptions_count++
@@ -2025,7 +2024,7 @@ module.exports = {
                         friends_html += templates.channelUserPeep(
                             name,
                             url,
-                            yt2009utils.saveAvatar(friend.avatar),
+                            data.placeholder ? friend.avatar : yt2009utils.saveAvatar(friend.avatar),
                             true
                         )
                         friends_count++
@@ -2769,7 +2768,7 @@ module.exports = {
         if(saved_channel_comments[req.headers.id]) {
             res.send(parse_comments_html(saved_channel_comments[req.headers.id]))
         } else {
-            yt2009html.get_video_comments(req.headers.id, (comments) => {
+            require("./yt2009ytchannel").comments(req.headers.id, (comments) => {
                 saved_channel_comments[req.headers.id] = comments.slice();
                 res.send(parse_comments_html(comments))
             })
