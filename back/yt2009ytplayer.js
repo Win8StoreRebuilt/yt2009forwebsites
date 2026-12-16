@@ -1,5 +1,7 @@
 // Shows the official YouTube embed inside the normal yt2009 watch page
 const fetch = require("node-fetch")
+const templates = require("./yt2009templates")
+const languages = require("./language_data/language_engine")
 
 // basic title/author from YouTube's public oEmbed, placeholders if that fails too
 async function basicData(id) {
@@ -45,7 +47,9 @@ async function api(path, params) {
         let r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${query}`, {timeout: 5000})
         let json = await r.json()
         if(json.error) {console.log("[ytplayer] data api:", path, json.error.message)}
-        return json.items || []
+        let items = json.items || []
+        items.next = json.nextPageToken // for getting more pages
+        return items
     } catch(error) {
         console.log("[ytplayer] data api request failed:", path)
         return []
@@ -84,7 +88,7 @@ async function addDetails(data, id) {
 
 async function addComments(data, id) {
     let threads = await api("commentThreads", {
-        "part": "snippet", "videoId": id, "maxResults": "20",
+        "part": "snippet", "videoId": id, "maxResults": String(COMMENTS),
         "order": "relevance", "textFormat": "plainText"
     })
     data.comments = threads.map(thread => {
@@ -125,11 +129,24 @@ function addRelated(data, id) {
     })
 }
 
+// how many comments to ask for (YouTube allows up to 100 per request)
+const COMMENTS = 100
+
+// avatar and "More From" videos for the channel box
+async function addChannel(data) {
+    let path = String(data.author_url || "")
+    if(!apiKey() || !/^\/?(channel\/|user\/|c\/|@)/.test(path)) return;
+    let channel = await require("./yt2009ytchannel").channelData(path)
+    if(!channel) return;
+    data.author_img = channel.avatar
+    data.moreFrom = channel.videos
+}
+
 // only fills in what yt2009 couldn't get itself
 async function fillMissing(data, id) {
     try {
         if(data.placeholder) {await addDetails(data, id)}
-        let jobs = []
+        let jobs = [addChannel(data)]
         if(!data.comments || !data.comments.length) {jobs.push(addComments(data, id))}
         if((!data.related || !data.related.length) && data.title !== "YouTube video") {
             jobs.push(addRelated(data, id))
@@ -143,6 +160,7 @@ async function fillMissing(data, id) {
 
 module.exports = {
     "api": api,
+    "hasKey": () => !!apiKey(),
     "clean": clean,
     "ago": ago,
 
@@ -160,8 +178,25 @@ module.exports = {
         fetchData(finish)
     },
 
-    "swapPlayer": function(code, id) {
+    "swapPlayer": function(code, id, data, req) {
         let safeId = id.replace(/[^\w-]/g, "")
+        if(data && data.moreFrom && data.moreFrom.length) {
+            // fill the box here, so it doesn't wait on a request that gets refused
+            let entries = data.moreFrom.filter(v => v.id !== id).map(v => {
+                return templates.relatedVideo(
+                    v.id, v.title, req.protocol, "", v.views, "#", "", ""
+                )
+            }).join("")
+            entries = languages.apply_lang_to_code(entries, req)
+            code = code.replace(
+                /<div class="yt2009-mark-morefrom-fetch">[\s\S]*?<\/div>/,
+                () => entries
+            )
+            code = code.replace(
+                "watch-discoverbox-body mini-list-view yt-uix-expander-body hid",
+                "watch-discoverbox-body mini-list-view yt-uix-expander-body"
+            )
+        }
         // stop the old player from asking this server for the video file
         code = code.replace(/<source [^>]*>(\s*<\/source>)?/g, "")
         // don't start the yt2009 player, its popups would cover the embed
