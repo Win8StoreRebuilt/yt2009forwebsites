@@ -120,7 +120,43 @@ function comments(videoId, callback) {
     })))
 }
 
+// channels for the /channels page, taken from currently popular videos. kept for 6 hours
+let popularCache = {"time": 0, "list": []}
+async function popularChannels() {
+    if(!hasKey()) return [];
+    if(Date.now() - popularCache.time < 6 * 3600 * 1000) return popularCache.list;
+    let ids = []
+    let page = null
+    for(let i = 0; i < 3; i++) {
+        let params = {"part": "snippet", "chart": "mostPopular", "regionCode": "US", "maxResults": "50"}
+        if(page) {params.pageToken = page}
+        let videos = await api("videos", params)
+        videos.forEach(v => ids.push(v.snippet.channelId))
+        page = videos.next
+        if(!page) break;
+    }
+    ids = [...new Set(ids)].slice(0, 100)
+    let batches = []
+    for(let i = 0; i < ids.length; i += 50) {
+        batches.push(api("channels", {"part": "snippet,statistics", "id": ids.slice(i, i + 50).join(",")}))
+    }
+    let list = (await Promise.all(batches)).flat().map(c => ({
+        "id": c.id,
+        "url": "/channel/" + c.id,
+        "name": clean(c.snippet.title),
+        "avatar": c.snippet.thumbnails.default.url,
+        "properties": {
+            "subscribers": c.statistics.hiddenSubscriberCount
+                         ? "" : Number(c.statistics.subscriberCount || 0).toLocaleString("en-US")
+        }
+    }))
+    // an empty answer (quota, no network) shouldn't be kept for hours
+    if(list.length) {popularCache = {"time": Date.now(), "list": list}}
+    return list
+}
+
 module.exports = {
+    "popularChannels": popularChannels,
     "comments": comments,
     "channelData": channelData,
 
