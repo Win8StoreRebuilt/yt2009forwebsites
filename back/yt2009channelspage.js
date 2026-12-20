@@ -21,6 +21,16 @@ module.exports = {
             return;
         }
 
+        // channels nobody has added yet come from the YouTube API (needs a key)
+        if(!req.apiChannels) {
+            require("./yt2009ytchannel").popularChannels().catch(() => [])
+            .then(list => {
+                req.apiChannels = list
+                module.exports.apply(req, res)
+            })
+            return;
+        }
+
         let flags = req.query.flags || ""
         try {
             req.headers.cookie.split(";").forEach(cookie => {
@@ -41,7 +51,7 @@ module.exports = {
         }
 
         // shows tab
-        if(req.headers.cookie.includes("shows_tab")) {
+        if((req.headers.cookie || "").includes("shows_tab")) {
             code = code.replace(
                 `<a href="/channels">lang_channels</a>`,
                 `<a href="/channels">lang_channels</a><a href="#">lang_shows</a>`
@@ -50,8 +60,11 @@ module.exports = {
 
         code = require("./yt2009loginsimulate")(req, code)
 
-        let channelList = channels.get_saved_channels().slice(
-            20 * (pageNumber - 1), 20 * (pageNumber - 1) + 24
+        let saved = channels.get_saved_channels()
+        let channelList = saved.concat(
+            req.apiChannels.filter(c => !saved.some(s => s.id === c.id))
+        ).slice(
+            20 * (pageNumber - 1), 20 * pageNumber
         )
         let listedChannels = []
         let index = 0;
